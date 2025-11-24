@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bài số 3</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: #f9fafb;
+    }
+    .timer {
+      font-size: 3rem;
+      font-weight: bold;
+      color: #111827;
+      padding: 20px 40px;
+      border: 2px solid #2563eb;
+      border-radius: 12px;
+      background: #fff;
+      transition: color 0.3s ease;
+    }
+    .warning {
+      color: #dc2626;
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+    /* Modal */
+    .modal {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-content {
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 1.2rem;
+    }
+  </style>
+</head>
+<body>
+  <div id="timer" class="timer">10:00</div>
+
+  <div id="modal" class="modal">
+    <div class="modal-content">
+      Hết thời gian!
+    </div>
+  </div>
+
+  <script>
+    let duration = 10 * 60; // 10 phút = 600 giây
+    let remaining = duration;
+    const timerEl = document.getElementById('timer');
+    const modalEl = document.getElementById('modal');
+
+    const interval = setInterval(() => {
+      remaining--;
+
+      const minutes = String(Math.floor(remaining / 60)).padStart(2, '0');
+      const seconds = String(remaining % 60).padStart(2, '0');
+      timerEl.textContent = `${minutes}:${seconds}`;
+
+      // Thêm animation khi còn dưới 1 phút
+      if (remaining <= 60) {
+        timerEl.classList.add('warning');
+      }
+
+      // Khi hết thời gian
+      if (remaining <= 0) {
+        clearInterval(interval); // Dọn interval để tránh memory leak
+        modalEl.style.display = 'flex';
+      }
+    }, 1000);
+  </script>
+</body>
+</html>
+<!--
+Xử lý interval để tránh memory leak:
+- Dùng setInterval để cập nhật mỗi giây.
+- Khi hết thời gian, gọi clearInterval(interval) để dừng hẳn.
+- Nếu không dừng, interval sẽ tiếp tục chạy vô hạn, gây memory leak và tiêu tốn CPU.
+Animation khi dưới 1 phút
+- CSS class .warning được thêm khi remaining <= 60.
+Tích hợp với Domain/Hosting khi deploy:
+-Đồng bộ thời gian server.
+- Logic:
+- Server gửi endTime (UTC).
+- Client tính remaining = endTime - Date.now().
+- Countdown dựa trên giá trị này, đảm bảo đồng bộ trên mọi thiết bị.
+-->

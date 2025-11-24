@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bài số 2
+  </title>
+  <style>
+    :root {
+      --gap: 14px;
+      --bd: #e5e7eb;
+      --bg: #f9fafb;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --error: #dc2626;
+      --success: #16a34a;
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--bd);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .title {
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+    form {
+      display: grid;
+      gap: var(--gap);
+      grid-template-columns: 1fr 1fr;
+    }
+    .full { grid-column: 1 / -1; }
+    label {
+      display: block;
+      font-size: 0.95rem;
+      margin-bottom: 6px;
+    }
+    input[type="text"],
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--bd);
+      border-radius: 8px;
+      font-size: 1rem;
+      background: #fff;
+    }
+    .checkbox {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      grid-column: 1 / -1;
+    }
+    button {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+    }
+    .helper {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .error {
+      color: var(--error);
+      font-weight: 600;
+      display: none;
+    }
+    .success {
+      color: var(--success);
+      font-weight: 600;
+      display: none;
+    }
+    @media (max-width: 600px) {
+      form { grid-template-columns: 1fr; }
+      .actions { justify-content: stretch; }
+      button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="title">Đăng ký người dùng</div>
+      <form id="signupForm" novalidate autocomplete="off">
+        <div class="full">
+          <label for="name">Tên</label>
+          <input id="name" type="text" placeholder="Nhập họ và tên" />
+        </div>
+        <div class="full">
+          <label for="email">Email</label>
+          <input id="email" type="email" placeholder="nhập địa chỉ email của bạn" />
+        </div>
+        <div class="full">
+          <label for="password">Mật khẩu</label>
+          <input id="password" type="password" placeholder="Mật khẩu" />
+          <div class="helper">Mật khẩu phải có ≥ 8 ký tự, gồm chữ hoa, chữ thường và số.</div>
+        </div>
+        <div class="full checkbox">
+          <input id="terms" type="checkbox" />
+          <label for="terms">Đồng ý điều khoản</label>
+        </div>
+        <div id="error" class="error full">Vui lòng kiểm tra lại thông tin.</div>
+        <div id="success" class="success full">Đăng ký thành công! Dữ liệu đã được lưu cục bộ.</div>
+        <div class="actions">
+          <button type="submit">Đăng ký</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('signupForm');
+    const nameEl = document.getElementById('name');
+    const emailEl = document.getElementById('email');
+    const passwordEl = document.getElementById('password');
+    const termsEl = document.getElementById('terms');
+    const errorEl = document.getElementById('error');
+    const successEl = document.getElementById('success');
+
+    // Helpers
+    const sanitize = (str) =>
+      (str || '').replace(/[\x00-\x1F\x7F]/g, '').trim().slice(0, 100);
+
+    const isValidEmail = (email) =>
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+    const isValidPassword = (pw) => {
+      if (typeof pw !== 'string' || pw.length < 8) return false;
+      const hasUpper = /[A-Z]/.test(pw);
+      const hasLower = /[a-z]/.test(pw);
+      const hasDigit = /[0-9]/.test(pw);
+      return hasUpper && hasLower && hasDigit;
+    };
+
+    async function hashPassword(pw) {
+      // Hash SHA-256 bằng Web Crypto (demo). Không lưu plaintext.
+      const enc = new TextEncoder().encode(pw);
+      const buf = await crypto.subtle.digest('SHA-256', enc);
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault(); // chặn submit mặc định
+
+      // 1) Đọc và làm sạch input
+      const name = sanitize(nameEl.value);
+      const email = sanitize(emailEl.value);
+      const password = passwordEl.value; // giữ bản gốc để kiểm tra độ mạnh
+      const terms = termsEl.checked;
+
+      // 2) Validate
+      const errors = [];
+      if (!name) errors.push('Tên không được để trống.');
+      if (!isValidEmail(email)) errors.push('Email không hợp lệ.');
+      if (!isValidPassword(password)) errors.push('Mật khẩu chưa đạt yêu cầu.');
+      if (!terms) errors.push('Bạn cần đồng ý điều khoản.');
+
+      // 3) Hiển thị lỗi hoặc lưu dữ liệu
+      if (errors.length) {
+        errorEl.textContent = errors.join(' ');
+        errorEl.style.display = 'block';
+        successEl.style.display = 'none';
+        return;
+      } else {
+        errorEl.style.display = 'none';
+      }
+
+      // 4) Bảo mật cơ bản: hash mật khẩu trước khi lưu cục bộ
+      const passwordHash = await hashPassword(password);
+
+      // 5) Lưu vào LocalStorage (demo). Không lưu mật khẩu dạng rõ.
+      const user = { name, email, passwordHash, createdAt: new Date().toISOString() };
+      const key = `user:${email.toLowerCase()}`;
+      localStorage.setItem(key, JSON.stringify(user));
+
+      // 6) Thông báo thành công và reset trường nhạy cảm
+      successEl.style.display = 'block';
+      passwordEl.value = '';
+      termsEl.checked = false;
+    });
+  </script>
+</body>
+</html>
+<!-- Logic xử lý submit và bảo mật dữ liệu cục bộ:
+ - Luồng submit:
+    - Chặn hành vi mặc định: dùng e.preventDefault() để kiểm soát toàn bộ quy trình.
+    - Làm sạch dữ liệu đầu vào: dùng hàm sanitize loại ký tự điều khiển, trim, giới hạn độ dài — giúp tránh input bất thường và giảm rủi ro khi hiển thị lại.
+- Bảo mật dữ liệu cục bộ:
+    - Không lưu plaintext mật khẩu: chuyển mật khẩu sang hash SHA-256 bằng Web Crypto trước khi lưu, giúp giảm rủi ro lộ trực tiếp chuỗi mật khẩu.
+    - Giới hạn dữ liệu lưu: chỉ lưu tên, email và hash, cùng thời điểm tạo — tránh đưa thông tin nhạy cảm không cần thiết.
+- Hiệu suất và UX:
+    - Responsive bằng Grid: form chuyển sang một cột trên màn hình nhỏ, nút full-width để dễ thao tác.
+    - Tránh reflow không cần: cập nhật một thông báo lỗi/thành công duy nhất, không render lại toàn bộ form.
+    - Không auto-fill nguy hiểm: autocomplete="off" để hạn chế trình duyệt tự điền nhầm trong ngữ cảnh demo.
+-->

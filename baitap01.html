@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bài số 1</title>
+  <style>
+    :root {
+      --gap: 16px;
+      --card-bg: #fff;
+      --card-bd: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --error: #dc2626;
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      background: #f9fafb;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--gap);
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .title {
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+    .search {
+      display: flex;
+      gap: 8px;
+      flex: 1;
+      max-width: 520px;
+    }
+    .search input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid var(--card-bd);
+      border-radius: 8px;
+      font-size: 1rem;
+      background: #fff;
+    }
+    .search button {
+      padding: 10px 14px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--gap);
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 420px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-bd);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .error {
+      margin-top: 12px;
+      color: var(--error);
+      font-weight: 600;
+      display: none;
+    }
+    .count {
+      margin: 8px 0 16px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="title">Danh sách sản phẩm</div>
+      <form id="searchForm" class="search" autocomplete="off" novalidate>
+        <input id="searchInput" type="text" placeholder="Tìm theo tên sản phẩm..." aria-label="Tìm kiếm" />
+        <button type="submit">Tìm</button>
+      </form>
+    </div>
+    <div id="count" class="count"></div>
+    <div id="error" class="error">Không tìm thấy sản phẩm phù hợp.</div>
+    <div id="grid" class="grid"></div>
+  </div>
+
+  <script>
+    const products = [
+      { id: 1, name: "Tai nghe Bluetooth", price: 590000, desc: "Âm thanh rõ, pin 20h" },
+      { id: 2, name: "Chuột không dây", price: 320000, desc: "DPI 1600, kết nối ổn định" },
+      { id: 3, name: "Bàn phím cơ", price: 1590000, desc: "Switch Brown, đèn RGB" },
+      { id: 4, name: "Sạc nhanh USB-C", price: 240000, desc: "Công suất 30W" },
+      { id: 5, name: "Loa mini", price: 450000, desc: "Âm bass mạnh, nhỏ gọn" },
+      { id: 6, name: "Webcam Full HD", price: 890000, desc: "1080p, mic tích hợp" }
+    ];
+
+    const normalizedIndex = products.map(p => ({
+      id: p.id,
+      nameNorm: normalize(p.name)
+    }));
+
+    const gridEl = document.getElementById('grid');
+    const errorEl = document.getElementById('error');
+    const countEl = document.getElementById('count');
+    const searchForm = document.getElementById('searchForm');
+    const searchInput = document.getElementById('searchInput');
+
+    render(products);
+
+    searchForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const query = sanitize(searchInput.value);
+      const qNorm = normalize(query);
+
+      const matchedIds = normalizedIndex
+        .filter(item => item.nameNorm.includes(qNorm))
+        .map(item => item.id);
+
+      const results = matchedIds.length
+        ? products.filter(p => matchedIds.includes(p.id))
+        : [];
+
+      render(results, query);
+    });
+
+    let t;
+    searchInput.addEventListener('input', () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        const query = sanitize(searchInput.value);
+        const qNorm = normalize(query);
+        const matchedIds = normalizedIndex
+          .filter(item => item.nameNorm.includes(qNorm))
+          .map(item => item.id);
+        const results = matchedIds.length
+          ? products.filter(p => matchedIds.includes(p.id))
+          : [];
+        render(results, query);
+      }, 200);
+    });
+
+    function render(list, query = '') {
+      gridEl.textContent = '';
+      errorEl.style.display = list.length ? 'none' : 'block';
+
+      countEl.textContent = query
+        ? `Kết quả cho "${query}": ${list.length} sản phẩm`
+        : `Tổng: ${products.length} sản phẩm`;
+
+      list.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        const title = document.createElement('h3');
+        title.textContent = p.name;
+
+        const desc = document.createElement('p');
+        desc.textContent = p.desc;
+
+        const price = document.createElement('p');
+        price.textContent = formatCurrency(p.price);
+
+        card.appendChild(title);
+        card.appendChild(desc);
+        card.appendChild(price);
+        gridEl.appendChild(card);
+      });
+    }
+
+    // Chuẩn hóa chuỗi: lower-case, bỏ dấu tiếng Việt, trim
+    function normalize(str) {
+      return (str || '')
+        .toLowerCase()
+        .normalize('NFD')            // tách dấu
+        .replace(/[\u0300-\u036f]/g, '') // bỏ dấu
+        .trim();
+    }
+
+    // Sanitize input: loại control chars, giới hạn độ dài
+    function sanitize(str) {
+      const s = (str || '').replace(/[\x00-\x1F\x7F]/g, '');
+      return s.slice(0, 100); // tránh input quá dài gây chậm
+    }
+
+    // Định dạng VND đơn giản (không hiển thị đơn vị để gọn)
+    function formatCurrency(vnd) {
+      return new Intl.NumberFormat('vi-VN').format(vnd) + ' đ';
+    }
+  </script>
+</body>
+</html>
+<!--Logic xử lý input và tối ưu tìm kiếm
+- Chuẩn hóa chuỗi để tìm không phân biệt hoa thường và dấu tiếng Việt:
+Normalize: chuyển về chữ thường, dùng Unicode normalization NFD và loại bỏ tổ hợp dấu, sau đó trim.
+-- Tránh injection và XSS từ input người dùng:
+- Không dùng innerHTML với dữ liệu từ input. Dùng textContent hoặc tạo node và gán thuộc tính, tránh thực thi HTML/JS tùy ý.
+- Sanitize input: loại control characters, giới hạn độ dài để ngăn input bất thường gây treo UI.
+- Không eval, không Function constructor, không dynamic RegExp từ người dùng (nếu cần RegExp, escape ký tự đặc biệt trước).
+-- Tối ưu tìm kiếm cho danh sách nhỏ và lớn:
+- Với danh sách nhỏ, linear search là đủ và đơn giản.
+- Tạo chỉ mục normalized cho tên sản phẩm một lần, rồi so khớp trên chỉ mục để giảm việc chuẩn hóa lặp lại.
+-- Hiệu suất và UX:
+- Grid responsive bằng CSS giúp hiển thị tốt trên mobile/desktop mà không cần JS tính toán kích thước.
+- Hiển thị thông báo lỗi rõ ràng khi không có kết quả; cập nhật đếm kết quả để người dùng hiểu trạng thái tìm kiếm.
+-->
+
